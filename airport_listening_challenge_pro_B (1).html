@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Airport Listening Challenge PRO</title>
+<style>
+  :root{
+    --bg1:#06152f; --bg2:#0b2e5f; --cyan:#55d8ff; --yellow:#ffd84d;
+    --pink:#ff5fa2; --green:#3cff9e; --red:#ff5d6c; --white:#f7fbff;
+    --card:rgba(255,255,255,.12); --line:rgba(255,255,255,.22);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; font-family:Arial, Helvetica, sans-serif;
+    color:var(--white); overflow-x:hidden;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(85,216,255,.25), transparent 28%),
+      radial-gradient(circle at 85% 8%, rgba(255,216,77,.18), transparent 25%),
+      linear-gradient(135deg,var(--bg1),var(--bg2) 55%,#071020);
+  }
+  .stars{position:fixed; inset:0; pointer-events:none; opacity:.75; z-index:0}
+  .stars:before,.stars:after{
+    content:""; position:absolute; inset:0;
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,.85) 1px, transparent 1px),
+      radial-gradient(circle, rgba(85,216,255,.55) 1px, transparent 1px);
+    background-size:46px 46px, 82px 82px; animation: drift 20s linear infinite;
+  }
+  .stars:after{filter:blur(1px); animation-duration:34s; opacity:.55}
+  @keyframes drift{from{transform:translateY(0)}to{transform:translateY(90px)}}
+
+  .wrap{position:relative; z-index:1; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:18px}
+  .panel{
+    width:min(980px,100%); border:1px solid var(--line); background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.07));
+    border-radius:28px; box-shadow:0 24px 70px rgba(0,0,0,.35); backdrop-filter:blur(12px); padding:24px;
+  }
+  h1{font-size:clamp(34px,5vw,62px); line-height:1.02; margin:8px 0 10px; letter-spacing:.5px}
+  .sub{font-size:clamp(16px,2vw,22px); opacity:.9; margin:0 0 22px}
+  .brand{display:inline-flex; gap:8px; align-items:center; padding:8px 14px; border-radius:999px; background:rgba(85,216,255,.16); border:1px solid rgba(85,216,255,.35); color:#dff8ff; font-weight:800}
+  input{
+    width:min(460px,100%); padding:16px 18px; border-radius:18px; border:2px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.9); color:#10233f; font-size:20px; font-weight:800; outline:none; text-align:center;
+  }
+  button{
+    border:0; cursor:pointer; border-radius:18px; font-weight:900; letter-spacing:.2px;
+    transition:.18s transform,.18s filter,.18s background; touch-action:manipulation;
+  }
+  button:hover{transform:translateY(-2px); filter:brightness(1.05)}
+  button:active{transform:scale(.98)}
+  .startBtn,.nextBtn{
+    margin-top:18px; padding:16px 28px; font-size:22px; color:#071020;
+    background:linear-gradient(135deg,var(--yellow),#fff06c); box-shadow:0 10px 0 #b48500, 0 20px 32px rgba(0,0,0,.24);
+  }
+  .row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center; align-items:center}
+  .hidden{display:none!important}
+  .topbar{display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px}
+  .pill{padding:10px 14px; border-radius:999px; background:rgba(255,255,255,.12); border:1px solid var(--line); font-weight:900}
+  .timer{
+    font-size:clamp(34px,7vw,70px); font-weight:1000; color:var(--yellow); text-shadow:0 0 20px rgba(255,216,77,.55);
+    min-width:106px; text-align:center;
+  }
+  .questionCard{
+    padding:20px; border-radius:26px; background:rgba(255,255,255,.10); border:1px solid var(--line);
+    margin:10px 0 14px;
+  }
+  .listenBtn{
+    padding:13px 20px; font-size:18px; color:#041426; background:linear-gradient(135deg,#55d8ff,#c9f7ff);
+    box-shadow:0 7px 0 #167b9b;
+  }
+  .hint{font-size:16px; opacity:.84; margin-top:12px}
+  .options{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px}
+  .option{
+    min-height:96px; padding:16px 12px; font-size:clamp(18px,2.2vw,25px); line-height:1.2;
+    color:#06152f; background:linear-gradient(180deg,#ffffff,#dff7ff); border:3px solid rgba(85,216,255,.75);
+    box-shadow:0 10px 0 rgba(32,118,150,.78); display:flex; align-items:center; justify-content:center;
+  }
+  .option:disabled{opacity:.75; cursor:not-allowed}
+  .option.good{background:linear-gradient(180deg,#d7ffe8,#6bffb0); border-color:var(--green)}
+  .option.bad{background:linear-gradient(180deg,#ffe0e5,#ff8b98); border-color:var(--red)}
+  .modal{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:18px;
+    background:rgba(0,0,0,.58); z-index:10;
+  }
+  .modalBox{
+    width:min(720px,100%); border-radius:30px; padding:24px; color:#071020; background:#fff;
+    box-shadow:0 30px 80px rgba(0,0,0,.45); text-align:center; border:5px solid var(--cyan);
+    animation: pop .22s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.85); opacity:0}to{transform:scale(1); opacity:1}}
+  .resultTitle{font-size:clamp(34px,6vw,58px); margin:6px 0 12px; font-weight:1000}
+  .resultTitle.correct{color:#05985b}.resultTitle.wrong{color:#d62e45}
+  .qa{
+    text-align:left; font-size:clamp(18px,2.3vw,24px); line-height:1.45; background:#eef8ff; border-radius:20px;
+    padding:16px; margin:14px 0; border:2px dashed #65cfff;
+  }
+  .qa b{color:#084a7a}
+  .confetti{position:fixed; inset:0; pointer-events:none; z-index:11}
+  .confetti i{position:absolute; top:-20px; width:10px; height:18px; border-radius:3px; animation:fall 1.2s linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(620deg); opacity:.7}}
+  .summaryGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:20px 0}
+  .stat{background:rgba(255,255,255,.12); border:1px solid var(--line); border-radius:22px; padding:18px}
+  .stat strong{display:block; font-size:clamp(28px,5vw,48px); color:var(--yellow)}
+  .reviewList{max-height:280px; overflow:auto; text-align:left; background:rgba(0,0,0,.18); border-radius:20px; padding:14px; border:1px solid var(--line)}
+  .reviewItem{padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.16)}
+  .reviewItem:last-child{border-bottom:0}
+  .plane{
+    position:fixed; left:-120px; top:10%; font-size:54px; z-index:0; opacity:.85;
+    animation:fly 10s linear infinite;
+  }
+  @keyframes fly{to{transform:translateX(calc(100vw + 240px)) translateY(70px)}}
+  @media(max-width:720px){
+    .wrap{padding:10px}.panel{padding:16px; border-radius:22px}
+    .options{grid-template-columns:1fr; gap:12px}
+    .option{min-height:72px; font-size:20px}
+    .summaryGrid{grid-template-columns:1fr}
+    .topbar{justify-content:center}.timer{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="plane">✈️</div>
+
+<div class="wrap">
+  <section id="start" class="panel">
+    <span class="brand">Airport Listening Challenge PRO</span>
+    <h1>Ready for Takeoff?</h1>
+    <p class="sub">Listen fast. Choose the best reply. You have 10 seconds for each question.</p>
+    <input id="playerName" placeholder="Enter your name" autocomplete="off" />
+    <div class="row"><button class="startBtn" onclick="startGame()">Start Game ✈️</button></div>
+  </section>
+
+  <section id="game" class="panel hidden">
+    <div class="topbar">
+      <div class="pill" id="playerLabel">Player</div>
+      <div class="timer" id="timer">10</div>
+      <div class="pill" id="scoreLabel">Score 0/25</div>
+    </div>
+
+    <div class="questionCard">
+      <div class="row">
+        <div class="pill" id="qNumber">Question 1/25</div>
+        <button class="listenBtn" onclick="listenAgain()">🔁 Listen Again</button>
+      </div>
+      <div class="hint">No text hint. Listen and answer immediately.</div>
+    </div>
+
+    <div id="options" class="options"></div>
+  </section>
+
+  <section id="summary" class="panel hidden">
+    <span class="brand">Mission Complete</span>
+    <h1 id="summaryTitle">Airport Master!</h1>
+    <p class="sub" id="summaryText"></p>
+    <div class="summaryGrid">
+      <div class="stat"><strong id="finalScore">0/25</strong>Score</div>
+      <div class="stat"><strong id="accuracy">0%</strong>Accuracy</div>
+      <div class="stat"><strong id="rank">Good</strong>Level</div>
+    </div>
+    <div class="reviewList" id="reviewList"></div>
+    <div class="row">
+      <button class="startBtn" onclick="restartGame()">Play Again</button>
+    </div>
+  </section>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="modalBox">
+    <div id="resultTitle" class="resultTitle">Correct!</div>
+    <div id="qaText" class="qa"></div>
+    <button class="nextBtn" onclick="nextQuestion()">Next Question ➜</button>
+  </div>
+</div>
+<div id="confetti" class="confetti"></div>
+
+<script>
+const questions = [
+  {q:"May I see your passport and boarding pass?", a:"Here you are.", o:["Here you are.","I want a window seat.","My bag is heavy."]},
+  {q:"Where are you flying today?", a:"I'm flying to London.", o:["I'm flying to London.","I'm paying by card.","I'm taking one bag."]},
+  {q:"Do you have any bags to check in?", a:"Yes, one suitcase.", o:["Yes, one suitcase.","Yes, one coffee.","Yes, one passport."]},
+  {q:"Would you like a window seat or an aisle seat?", a:"A window seat, please.", o:["A window seat, please.","A boarding pass, please.","A suitcase, please."]},
+  {q:"Please place your bag on the scale.", a:"Sure, here it is.", o:["Sure, here it is.","No, I want tea.","Gate twelve, please."]},
+  {q:"Your gate is B twelve.", a:"Thank you. Where is it?", o:["Thank you. Where is it?","Thank you. How much is it?","Thank you. What size is it?"]},
+  {q:"Boarding starts at seven thirty.", a:"Okay, I'll be there.", o:["Okay, I'll be there.","Okay, I need a receipt.","Okay, one suitcase."]},
+  {q:"Do you have any liquids in your bag?", a:"Yes, a small bottle of water.", o:["Yes, a small bottle of water.","Yes, a window seat.","Yes, a boarding gate."]},
+  {q:"Please take off your jacket.", a:"Okay, no problem.", o:["Okay, no problem.","Okay, one ticket.","Okay, by cash."]},
+  {q:"Put your phone in the tray, please.", a:"Sure.", o:["Sure.","Aisle.","London."]},
+  {q:"Is this your bag?", a:"Yes, it is.", o:["Yes, it is.","Yes, I do.","Yes, I can fly."]},
+  {q:"Your flight is delayed by twenty minutes.", a:"Thanks for letting me know.", o:["Thanks for letting me know.","Thanks, I want a large one.","Thanks, here is my passport."]},
+  {q:"Can I have your ticket, please?", a:"Of course. Here it is.", o:["Of course. Here it is.","Of course. It is spicy.","Of course. I want ice."]},
+  {q:"What is the purpose of your visit?", a:"I'm here for a holiday.", o:["I'm here for a holiday.","I'm here for a latte.","I'm here for a receipt."]},
+  {q:"How long will you stay?", a:"I'll stay for five days.", o:["I'll stay for five days.","I'll pay five dollars.","I'll take five bags."]},
+  {q:"Where will you stay?", a:"At a hotel downtown.", o:["At a hotel downtown.","At gate number two.","At the check-in counter."]},
+  {q:"Do you have anything to declare?", a:"No, I don't.", o:["No, I don't.","No, I can't sit.","No, it isn't sweet."]},
+  {q:"Please show me your return ticket.", a:"Here is my return ticket.", o:["Here is my return ticket.","Here is my coffee order.","Here is my luggage tag."]},
+  {q:"The boarding gate has changed to C five.", a:"Thanks. I'll go there now.", o:["Thanks. I'll go there now.","Thanks. I'll drink it now.","Thanks. I'll check my suitcase now."]},
+  {q:"Final call for flight A two one seven.", a:"That's my flight!", o:["That's my flight!","That's my receipt!","That's my suitcase!"]},
+  {q:"Please fasten your seat belt.", a:"Okay, I'll fasten it now.", o:["Okay, I'll fasten it now.","Okay, I'll check it in now.","Okay, I'll board it now."]},
+  {q:"Would you like chicken or pasta?", a:"Pasta, please.", o:["Pasta, please.","Passport, please.","Passenger, please."]},
+  {q:"Can I help you find your gate?", a:"Yes, please. I'm looking for Gate D eight.", o:["Yes, please. I'm looking for Gate D eight.","Yes, please. I'm looking for a medium drink.","Yes, please. I'm looking for my bill."]},
+  {q:"My suitcase hasn't arrived.", a:"Please go to the baggage service desk.", o:["Please go to the baggage service desk.","Please go to the coffee counter.","Please go to the boarding bridge."]},
+  {q:"Welcome aboard.", a:"Thank you.", o:["Thank you.","No baggage.","Window seat."]}
+];
+
+let current=0, score=0, timer=null, timeLeft=10, locked=false, selected=null;
+let history=[], player="Player";
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function beep(freq=740, dur=.08, type="sine", gain=.05){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type=type; osc.frequency.value=freq; g.gain.value=gain;
+    osc.connect(g); g.connect(ctx.destination); osc.start();
+    setTimeout(()=>{osc.stop(); ctx.close();}, dur*1000);
+  }catch(e){}
+}
+
+function speak(text, rate=0.88){
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang="en-US"; u.rate=rate; u.pitch=1.02; u.volume=1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function startGame(){
+  player = document.getElementById("playerName").value.trim() || "Player";
+  document.getElementById("playerLabel").textContent = player;
+  document.getElementById("start").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+  current=0; score=0; history=[];
+  loadQuestion();
+}
+
+function loadQuestion(){
+  locked=false; selected=null; timeLeft=10;
+  document.getElementById("timer").textContent=timeLeft;
+  document.getElementById("scoreLabel").textContent=`Score ${score}/25`;
+  document.getElementById("qNumber").textContent=`Question ${current+1}/25`;
+  const q=questions[current];
+  const opts=shuffle(q.o);
+  document.getElementById("options").innerHTML = opts.map(opt =>
+    `<button class="option" onclick="chooseAnswer(this, ${JSON.stringify(opt).replace(/"/g,'&quot;')})">${opt}</button>`
+  ).join("");
+  setTimeout(()=>speak(q.q), 250);
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    timeLeft--;
+    document.getElementById("timer").textContent=timeLeft;
+    if(timeLeft<=3 && timeLeft>0) beep(920,.045,"square",.035);
+    if(timeLeft<=0){
+      clearInterval(timer);
+      if(!locked) showResult(false, "Time's up!");
+    }
+  },1000);
+}
+
+function listenAgain(){
+  if(locked) return;
+  beep(520,.05,"triangle",.04);
+  speak(questions[current].q, .82);
+}
+
+function chooseAnswer(btn, ans){
+  if(locked) return;
+  locked=true; selected=ans; clearInterval(timer);
+  const correct = ans === questions[current].a;
+  if(correct){ score++; btn.classList.add("good"); beep(880,.11,"sine",.06); setTimeout(()=>beep(1170,.12,"sine",.06),90); burst(); }
+  else{ btn.classList.add("bad"); beep(180,.16,"sawtooth",.05); }
+  document.querySelectorAll(".option").forEach(b=>{
+    b.disabled=true;
+    if(b.textContent === questions[current].a) b.classList.add("good");
+  });
+  setTimeout(()=>showResult(correct, correct ? "Correct!" : "Wrong!"), 450);
+}
+
+function showResult(correct, label){
+  locked=true; clearInterval(timer);
+  const q=questions[current];
+  history.push({n:current+1, correct, q:q.q, a:q.a, selected:selected || "No answer"});
+  const title=document.getElementById("resultTitle");
+  title.className = "resultTitle " + (correct ? "correct" : "wrong");
+  title.textContent = correct ? "Correct! ✨" : label + " 💡";
+  document.getElementById("qaText").innerHTML =
+    `<b>Question:</b> ${q.q}<br><br><b>Best Reply:</b> ${q.a}<br><br><b>Your Answer:</b> ${selected || "No answer"}`;
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function nextQuestion(){
+  document.getElementById("modal").classList.add("hidden");
+  current++;
+  if(current < questions.length) loadQuestion();
+  else showSummary();
+}
+
+function showSummary(){
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("summary").classList.remove("hidden");
+  const pct=Math.round(score/questions.length*100);
+  let level="Good", title="Good Job!";
+  if(score>=21){level="Airport Master"; title="Airport Master! ✈️"; burst(70);}
+  else if(score>=15){level="Ready to Travel"; title="Ready to Travel! 🌍";}
+  else {level="Keep Practicing"; title="Try Again & Fly Higher! 💪";}
+  document.getElementById("summaryTitle").textContent=title;
+  document.getElementById("summaryText").textContent=`${player}, you completed 25 airport listening missions.`;
+  document.getElementById("finalScore").textContent=`${score}/25`;
+  document.getElementById("accuracy").textContent=`${pct}%`;
+  document.getElementById("rank").textContent=level;
+  document.getElementById("reviewList").innerHTML = history.map(h =>
+    `<div class="reviewItem"><b>${h.correct?'✅':'❌'} ${h.n}.</b> ${h.q}<br><b>Answer:</b> ${h.a}<br><b>Your:</b> ${h.selected}</div>`
+  ).join("");
+}
+
+function restartGame(){
+  speechSynthesis.cancel();
+  document.getElementById("summary").classList.add("hidden");
+  document.getElementById("start").classList.remove("hidden");
+}
+
+function burst(count=36){
+  const c=document.getElementById("confetti");
+  const colors=["#55d8ff","#ffd84d","#ff5fa2","#3cff9e","#ffffff"];
+  for(let i=0;i<count;i++){
+    const el=document.createElement("i");
+    el.style.left=Math.random()*100+"vw";
+    el.style.background=colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDelay=(Math.random()*0.25)+"s";
+    el.style.transform=`rotate(${Math.random()*180}deg)`;
+    c.appendChild(el);
+    setTimeout(()=>el.remove(),1600);
+  }
+}
+</script>
+</body>
+</html>
